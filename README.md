@@ -24,7 +24,7 @@ Open <http://localhost:8080/> or run `curl http://localhost:8080/`. The expected
 
 Delivery follows an at-least-once model. A subscriber may receive the same request twice if the worker stops before recording a successful response. Subscribers can use the stable `delivery_id` to recognize retries.
 
-See the [architecture overview](docs/INFO.md) and [eight-stage roadmap](docs/ROADMAP.md) for details. Both documents are in Russian.
+See the [architecture overview](docs/INFO.md) and the [eight-stage roadmap on GitHub](https://github.com/users/Filimon4/projects/2). Both are in Russian.
 
 ## License
 

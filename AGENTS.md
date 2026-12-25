@@ -8,7 +8,7 @@ The root `go.work` joins three Go modules. Read the local `AGENTS.md` in each mo
 - `delivery/` will handle signed webhook requests, retries, and delivery state.
 - `history/` will expose delivery statuses and individual attempts.
 
-See `docs/INFO.md` for the intended architecture and `docs/ROADMAP.md` for implementation stages. Currently only the event server has runnable code. It returns `Hello, world!` on port 8080.
+See `docs/INFO.md` for the intended architecture and the [HookRelay Board](https://github.com/users/Filimon4/projects/2) for implementation stages. Currently only the event server has runnable code. It returns `Hello, world!` on port 8080.
 
 ## Build, Test, and Development Commands
 
@@ -32,3 +32,13 @@ Place `*_test.go` files beside the code they exercise. Use Go’s `testing` pack
 The only commit is `init`, so there is no established message convention. Use a short imperative subject that names the affected service, such as `event: validate subscription URLs`.
 
 In each pull request, describe the behavior change, link any related issue or roadmap stage, and list verification commands and results. For API changes, include a sample request and expected response with secrets removed.
+
+## Agent skills
+
+### Issue tracker
+
+Track issues and specs in GitHub Issues for `Filimon4/HookRelay`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+HookRelay uses a single context with a shared glossary and architecture decision records. See `docs/agents/domain.md`.
