@@ -9,7 +9,7 @@ import (
 //go:embed *.sql
 var files embed.FS
 
-// Apply runs idempotent SQL files in filename order on every startup.
+// Apply runs idempotent SQL files in filename order.
 func Apply(db *sql.DB) error {
 	entries, err := files.ReadDir(".")
 	if err != nil {

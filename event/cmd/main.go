@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"event/migrations"
 	"log"
 	"os"
 	"time"
@@ -18,9 +17,6 @@ func main() {
 	db, err := sql.Open("postgres", os.Getenv("DATABASE_URL"))
 	if err != nil {
 		log.Fatal(err)
-	}
-	if err := migrations.Apply(db); err != nil {
-		log.Fatal("event migrations: ", err)
 	}
 
 	nc, err := nats.Connect(os.Getenv("NATS_URL"), nats.RetryOnFailedConnect(true), nats.MaxReconnects(-1))
