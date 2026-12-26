@@ -1,0 +1,50 @@
+services:
+  event:
+    build: ./event
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DATABASE_URL: postgres://event:event@event-db/event?sslmode=disable
+      NATS_URL: nats://nats:4222
+    networks: [event-db, broker]
+    depends_on:
+      event-db:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  event-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: event
+      POSTGRES_PASSWORD: event
+      POSTGRES_DB: event
+    volumes:
+      - event-data:/var/lib/postgresql/data
+    networks: [event-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "event"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js", "-sd", "/data"]
+    networks: [broker]
+    volumes:
+      - nats-data:/data
+
+networks:
+  event-db:
+    internal: true
+  broker:
+
+volumes:
+  event-data:
+  nats-data:
