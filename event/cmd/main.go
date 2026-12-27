@@ -1,13 +1,12 @@
 package main
 
 import (
-	"context"
 	"database/sql"
+	"event/internal/httpapi"
 	"log"
 	"os"
 	"time"
 
-	"github.com/fasthttp/router"
 	_ "github.com/lib/pq"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
@@ -29,24 +28,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	r := router.New()
-	r.RedirectTrailingSlash = false
-	r.RedirectFixedPath = false
-	r.HandleMethodNotAllowed = false
-	r.HandleOPTIONS = false
-	r.GET("/readyz", func(ctx *fasthttp.RequestCtx) {
-		if err := ready(db, js); err != nil {
-			ctx.Error("unavailable", fasthttp.StatusServiceUnavailable)
-			return
-		}
-		ctx.SetBodyString("ok")
-	})
-	r.NotFound = func(ctx *fasthttp.RequestCtx) {
-		ctx.SetBodyString("Hello, world!")
-	}
-
 	server := &fasthttp.Server{
-		Handler:            r.Handler,
+		Handler:            httpapi.NewRouter(db, js).Handler,
 		Name:               "event",
 		ReadTimeout:        5 * time.Second,
 		WriteTimeout:       10 * time.Second,
@@ -55,14 +38,4 @@ func main() {
 		MaxRequestBodySize: 4 * 1024 * 1024,
 	}
 	log.Fatal(server.ListenAndServe(":8080"))
-}
-
-func ready(db *sql.DB, js jetstream.JetStream) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if _, err := db.ExecContext(ctx, "SELECT 1"); err != nil {
-		return err
-	}
-	_, err := js.AccountInfo(ctx)
-	return err
 }
