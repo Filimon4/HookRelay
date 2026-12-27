@@ -44,6 +44,49 @@ services:
       timeout: 2s
       retries: 20
 
+  delivery:
+    build: ./delivery
+    environment:
+      DATABASE_URL: &delivery-url postgres://delivery:delivery@delivery-db/delivery?sslmode=disable
+      NATS_URL: nats://nats:4222
+    networks: [delivery-db, broker]
+    depends_on:
+      delivery-migrate:
+        condition: service_completed_successfully
+      nats:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  delivery-migrate:
+    build:
+      context: ./delivery
+      target: migrate
+    environment:
+      DATABASE_URL: *delivery-url
+    networks: [delivery-db]
+    depends_on:
+      delivery-db:
+        condition: service_healthy
+
+  delivery-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: delivery
+      POSTGRES_PASSWORD: delivery
+      POSTGRES_DB: delivery
+    volumes:
+      - delivery-data:/var/lib/postgresql/data
+    networks: [delivery-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "delivery"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
   nats:
     image: nats:2-alpine
     command: ["-js", "-sd", "/data"]
@@ -52,10 +95,13 @@ services:
       - nats-data:/data
 
 networks:
+  delivery-db:
+    internal: true
   event-db:
     internal: true
   broker:
 
 volumes:
+  delivery-data:
   event-data:
   nats-data:
