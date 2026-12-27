@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/fasthttp/router"
 	_ "github.com/lib/pq"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
@@ -28,18 +29,24 @@ func main() {
 		log.Fatal(err)
 	}
 
+	r := router.New()
+	r.RedirectTrailingSlash = false
+	r.RedirectFixedPath = false
+	r.HandleMethodNotAllowed = false
+	r.HandleOPTIONS = false
+	r.GET("/readyz", func(ctx *fasthttp.RequestCtx) {
+		if err := ready(db, js); err != nil {
+			ctx.Error("unavailable", fasthttp.StatusServiceUnavailable)
+			return
+		}
+		ctx.SetBodyString("ok")
+	})
+	r.NotFound = func(ctx *fasthttp.RequestCtx) {
+		ctx.SetBodyString("Hello, world!")
+	}
+
 	server := &fasthttp.Server{
-		Handler: func(ctx *fasthttp.RequestCtx) {
-			if ctx.IsGet() && string(ctx.Path()) == "/readyz" {
-				if err := ready(db, js); err != nil {
-					ctx.Error("unavailable", fasthttp.StatusServiceUnavailable)
-					return
-				}
-				ctx.SetBodyString("ok")
-				return
-			}
-			ctx.SetBodyString("Hello, world!")
-		},
+		Handler:            r.Handler,
 		Name:               "event",
 		ReadTimeout:        5 * time.Second,
 		WriteTimeout:       10 * time.Second,
