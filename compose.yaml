@@ -1,4 +1,23 @@
+x-receiver: &receiver
+  build: ./delivery/cmd/receiver
+  networks: [webhooks]
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "-", "--post-data=probe", "http://127.0.0.1:8080/"]
+    interval: 3s
+    timeout: 3s
+    retries: 10
+
 services:
+  receiver-1:
+    <<: *receiver
+    ports:
+      - "127.0.0.1:8082:8080"
+
+  receiver-2:
+    <<: *receiver
+    ports:
+      - "127.0.0.1:8083:8080"
+
   event:
     build: ./event
     ports:
@@ -49,7 +68,7 @@ services:
     environment:
       DATABASE_URL: &delivery-url postgres://delivery:delivery@delivery-db/delivery?sslmode=disable
       NATS_URL: nats://nats:4222
-    networks: [delivery-db, broker]
+    networks: [delivery-db, broker, webhooks]
     depends_on:
       delivery-migrate:
         condition: service_completed_successfully
@@ -147,6 +166,7 @@ networks:
   event-db:
     internal: true
   broker:
+  webhooks:
 
 volumes:
   history-data:

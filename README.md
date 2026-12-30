@@ -6,15 +6,22 @@ For example, when a store publishes `order.paid`, both a warehouse and a CRM may
 
 ## Run locally
 
-The current implementation is a minimal HTTP server in the [event module](event/cmd/main.go). Subscriptions, webhook delivery, and history are planned.
-
-Install Go 1.27.4 as specified in [go.work](go.work). From the repository root, run:
+Start the local stack from the repository root with Docker Compose. No `.env` file is required.
 
 ```sh
-go run ./event/cmd
+docker compose up --build --wait
 ```
 
-Open <http://localhost:8080/> or run `curl http://localhost:8080/`. The expected response is `Hello, world!`. The server runs without PostgreSQL or NATS at this stage.
+Compose checks both test receivers by sending a POST to each one. From the host, try an empty request and a plain text payload. Both return `200 OK` with an empty response body.
+
+```sh
+curl -i -X POST http://localhost:8082/
+curl -i -H "Content-Type: text/plain" -d "hello" http://localhost:8083/
+```
+
+The Delivery Worker can reach the same receivers at `http://receiver-1:8080/` and `http://receiver-2:8080/` on the dedicated `webhooks` network.
+
+With the stack running and Go 1.27.4 installed, run `go test -tags integration -count=1 ./delivery/cmd/receiver` to check the HTTP handler, Compose health and both host ports. Stop the stack with `docker compose down`.
 
 ## Planned architecture
 
