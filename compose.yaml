@@ -87,6 +87,51 @@ services:
       timeout: 2s
       retries: 20
 
+  history:
+    build: ./history
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      DATABASE_URL: &history-url postgres://history:history@history-db/history?sslmode=disable
+      NATS_URL: nats://nats:4222
+    networks: [history-db, broker]
+    depends_on:
+      history-migrate:
+        condition: service_completed_successfully
+      nats:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  history-migrate:
+    build:
+      context: ./history
+      target: migrate
+    environment:
+      DATABASE_URL: *history-url
+    networks: [history-db]
+    depends_on:
+      history-db:
+        condition: service_healthy
+
+  history-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: history
+      POSTGRES_PASSWORD: history
+      POSTGRES_DB: history
+    volumes:
+      - history-data:/var/lib/postgresql/data
+    networks: [history-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "history"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
   nats:
     image: nats:2-alpine
     command: ["-js", "-sd", "/data"]
@@ -95,6 +140,8 @@ services:
       - nats-data:/data
 
 networks:
+  history-db:
+    internal: true
   delivery-db:
     internal: true
   event-db:
@@ -102,6 +149,7 @@ networks:
   broker:
 
 volumes:
+  history-data:
   delivery-data:
   event-data:
   nats-data:
