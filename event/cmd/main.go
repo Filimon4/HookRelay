@@ -19,7 +19,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	nc, err := nats.Connect(os.Getenv("NATS_URL"), nats.RetryOnFailedConnect(true), nats.MaxReconnects(-1))
+	// Include DNS in the dial timeout so reconnects cannot stall readiness checks.
+	nc, err := nats.Connect(os.Getenv("NATS_URL"),
+		nats.SkipHostLookup(), nats.Timeout(time.Second),
+		nats.RetryOnFailedConnect(true), nats.MaxReconnects(-1),
+	)
 	if err != nil {
 		log.Fatal(err)
 	}
